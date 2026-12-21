@@ -20,6 +20,7 @@
 // sends people to a demo of it, or to sign up and run one.
 
 import { probePoppy } from './poppy.js';
+import { probeCommerce } from './commerce.js';
 
 const UA = 'geosuite-open-check/1.0 (+https://tools.trygeosuite.it/check)';
 const FETCH_TIMEOUT_MS = 8000;
@@ -223,12 +224,15 @@ export async function scan(rawUrl, env) {
     return { error: 'invalid_url' };
   }
 
-  const [home, llmsRes, robots, crawlers, agents] = await Promise.all([
+  const [home, llmsRes, robots, crawlers, agents, commerce] = await Promise.all([
     get(origin + '/'),
     get(origin + '/llms.txt'),
     get(origin + '/robots.txt'),
     crawlerVerdict(origin, env),
     probePoppy(new URL(origin).host),
+    // The online shop check (commerce.js): shown only for a shop, outside the
+    // score like poppy.json, until it has a few weeks of real sites behind it.
+    probeCommerce(origin),
   ]);
 
   if (home.status === 0 && robots.status === 0) return { error: 'unreachable', origin };
@@ -246,6 +250,7 @@ export async function scan(rawUrl, env) {
     llms: parseLlmsTxt(llmsRes),
     sitemap,
     agents,
+    commerce,
   };
   result.points = scoreOf(result);
   return result;

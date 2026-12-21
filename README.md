@@ -17,7 +17,8 @@ no signup. Use them in your terminal, or right in the browser.
 | 🔖 **Schema Templates** | Copy-paste schema.org JSON-LD templates (Organization, Product, FAQPage…) and validate your own. | [open](https://schema-templates.geosuite.workers.dev) | [schema-templates](https://github.com/TryGeoSuite/schema-templates) |
 | 🗺️ **Sitemap Builder** | Crawl a site and build a `sitemap.xml` — quick in the browser, or a full crawl from the CLI. | [open](https://sitemap-builder.geosuite.workers.dev) | [sitemap-builder](https://github.com/TryGeoSuite/sitemap-builder) |
 | 🧑 **Poppy Check** | Check and generate the `/.well-known/poppy.json` of the Personal Agent Protocol, the file people's own AI agents read to find a business and sign in for them. | [open](https://poppy-check.geosuite.workers.dev) | [poppy-json](https://github.com/TryGeoSuite/poppy-json) |
-| ✅ **AI Readiness Check** | All four checks against one site: AI crawlers, `llms.txt`, schema.org JSON-LD and sitemap, with one score out of 100 and the free tool that fixes each gap. Plus, outside the score, the Personal Agent Protocol file (`/.well-known/poppy.json`). | [open](https://tools.trygeosuite.it/check) | this repo |
+| 🛒 **Agent Commerce Check** | Check whether AI shopping agents can buy from an online shop: product data (price, availability, GTIN, shipping, returns) and the `/.well-known/ucp` and `/.well-known/acp.json` agent commerce files, with a score out of 100. | [open](https://agent-commerce-check.geosuite.workers.dev) | [agent-commerce-check](https://github.com/TryGeoSuite/agent-commerce-check) |
+| ✅ **AI Readiness Check** | All four checks against one site: AI crawlers, `llms.txt`, schema.org JSON-LD and sitemap, with one score out of 100 and the free tool that fixes each gap. Plus, outside the score, the Personal Agent Protocol file (`/.well-known/poppy.json`) and, for an online shop, the agent commerce check. | [open](https://tools.trygeosuite.it/check) | this repo |
 
 ## Run from your terminal
 
@@ -29,6 +30,7 @@ npx @geosuite/llms-txt-generator https://example.com/sitemap.xml
 npx @geosuite/schema-templates show Organization
 npx @geosuite/sitemap-builder https://example.com
 npx @geosuite/poppy-json check https://example.com
+npx @geosuite/agent-commerce-check https://example.com
 ```
 
 ## This repo
@@ -38,16 +40,18 @@ that deploys to **tools.trygeosuite.it**. It does a bit more than serve static H
 
 - **Bilingual (en/it):** `/` is content-negotiated on `Accept-Language`; `/en` and
   `/it` are explicit, with an EN·IT switch, `hreflang`/`canonical` and `x-default → /`.
-- **Live social proof:** one header figure shows the five tools' combined npm
+- **Live social proof:** one header figure shows the six tools' combined npm
   downloads (all-time + last-month), fetched server-side with a last-good Cache
   fallback so a rate-limit blip never blanks it.
 - **Dogfoods GEO:** serves `/robots.txt` (welcomes AI crawlers → scores 100 on our
   own AI Crawl Check), `/llms.txt`, `/sitemap.xml`, and JSON-LD (Organization +
-  an ItemList of the five `SoftwareApplication`s) in the page head.
+  an ItemList of the six `SoftwareApplication`s) in the page head.
 - **AI Readiness Check (`/check`, `/en/check`, `/it/check`):** runs the toolkit
   against one site through `GET /api/scan?url=` ([`check.js`](check.js)). The
   `/.well-known/poppy.json` is checked like an agent would (draft 0.3 of the
-  Personal Agent Protocol, [`poppy.js`](poppy.js)), shown but outside the score. The
+  Personal Agent Protocol, [`poppy.js`](poppy.js)), shown but outside the score. For an
+  online shop, the agent commerce check ([`commerce.js`](commerce.js), a copy of
+  `agent-commerce-check`) is shown the same way, outside the score. The
   robots.txt verdict is asked to the `ai-crawl-check` Worker over a service
   binding, so both pages show the same score; `llms.txt`, JSON-LD and sitemap are
   plain fetches, no AI, no cost per scan. Results are cached per site for 10

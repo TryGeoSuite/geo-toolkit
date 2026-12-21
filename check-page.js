@@ -29,6 +29,7 @@ const TOOL_LINKS = {
   schema: 'https://schema-templates.geosuite.workers.dev',
   sitemap: 'https://sitemap-builder.geosuite.workers.dev',
   agents: 'https://poppy-check.geosuite.workers.dev',
+  commerce: 'https://agent-commerce-check.geosuite.workers.dev',
 };
 
 // A real result, shown before the visitor runs one, so they know what they get.
@@ -188,6 +189,17 @@ const C = {
       unsupported_version: 'the protocol version is not 0.3, the draft agents follow today',
       wrong_final_path: 'the redirects end on an address other than /.well-known/poppy.json',
     },
+    shopName: 'Online shop',
+    shopFields: { name: 'name', image: 'image', price: 'price', currency: 'currency', availability: 'availability', identifier: 'GTIN, MPN or SKU', shipping: 'shipping', returns: 'returns' },
+    shopProductOk: 'The product page has all the data AI shopping agents read.',
+    shopProductMissing: (list) => `The product page lacks data AI shopping agents read: ${list}.`,
+    shopNoProduct: 'No schema.org Product data on the product page: agents see a page, not a product.',
+    shopNoPage: 'We found no product page in the sitemap or in the home page links.',
+    shopUcpValid: 'Your /.well-known/ucp (Universal Commerce Protocol) is valid: an agent knows how to buy.',
+    shopAcpValid: 'Your /.well-known/acp.json (Agentic Commerce Protocol) is valid: an agent knows how to buy.',
+    shopProtocolInvalid: 'Your agent commerce file (UCP or ACP) is there, but an agent would reject it.',
+    shopProtocolNone: 'No agent commerce file (UCP or ACP): agents read your products but do not buy on their own.',
+    shopOpen: 'Full report',
     notScored: 'not in the score',
     create: 'Create it free',
     refused: (st) => (st ? `Your home page refused our reader (HTTP ${st}), so we could not check this and left it out of the score. A wall like that often stops AI crawlers too.` : 'Your home page did not answer in time, so we could not check this and left it out of the score.'),
@@ -271,6 +283,17 @@ const C = {
       unsupported_version: 'la versione del protocollo non è la 0.3, la bozza che gli agenti seguono oggi',
       wrong_final_path: 'i redirect finiscono su un indirizzo diverso da /.well-known/poppy.json',
     },
+    shopName: 'Negozio online',
+    shopFields: { name: 'nome', image: 'immagine', price: 'prezzo', currency: 'valuta', availability: 'disponibilità', identifier: 'GTIN, MPN o SKU', shipping: 'spedizione', returns: 'resi' },
+    shopProductOk: 'La scheda prodotto ha tutti i dati che leggono gli agenti AI che comprano.',
+    shopProductMissing: (list) => `Alla scheda prodotto mancano dati che leggono gli agenti AI che comprano: ${list}.`,
+    shopNoProduct: 'La scheda prodotto non ha dati schema.org Product: gli agenti vedono una pagina, non un prodotto.',
+    shopNoPage: 'Non abbiamo trovato schede prodotto nella sitemap né nei link della home.',
+    shopUcpValid: 'Il tuo /.well-known/ucp (Universal Commerce Protocol) è valido: un agente sa come comprare.',
+    shopAcpValid: 'Il tuo /.well-known/acp.json (Agentic Commerce Protocol) è valido: un agente sa come comprare.',
+    shopProtocolInvalid: 'Il file per gli agenti che comprano (UCP o ACP) c\u2019è, ma un agente lo scarterebbe.',
+    shopProtocolNone: 'Nessun file per gli agenti che comprano (UCP o ACP): gli agenti leggono i tuoi prodotti, ma non comprano da soli.',
+    shopOpen: 'Report completo',
     notScored: 'fuori dal voto',
     create: 'Crealo gratis',
     refused: (st) => (st ? `La tua home ha rifiutato la lettura (HTTP ${st}), quindi non abbiamo potuto controllarla e l\u2019abbiamo esclusa dal voto. Un muro così spesso ferma anche i crawler AI.` : 'La tua home non ha risposto in tempo, quindi non abbiamo potuto controllarla e l\u2019abbiamo esclusa dal voto.'),
@@ -619,6 +642,40 @@ ${BASE_CSS}
     ul.appendChild(li);
   }
 
+  // Online shop (commerce.js): only for a site that sells, outside the score
+  // like poppy.json. The full report is the Agent Commerce Check.
+  var SHOP_FIELDS = ['name', 'image', 'price', 'currency', 'availability', 'identifier', 'shipping', 'returns'];
+  function showCommerce(c, chips, ul) {
+    var total = c.points.total;
+    var look = total >= 80 ? 'ok' : total >= 45 ? 'partial' : 'missing';
+    var state = total + ' / 100';
+    var chip = el('li', look);
+    chip.appendChild(icon(look));
+    chip.appendChild(document.createTextNode(T.shopName + ' \\u00B7 ' + state));
+    chips.appendChild(chip);
+
+    var p = c.product || {};
+    var gaps = SHOP_FIELDS.filter(function (k) { return !p[k]; }).map(function (k) { return T.shopFields[k]; });
+    var words = !c.productUrl ? T.shopNoPage : !p.found ? T.shopNoProduct : gaps.length ? T.shopProductMissing(gaps.join(', ')) : T.shopProductOk;
+    var ucp = c.ucp || {}, acp = c.acp || {};
+    words += ' ' + (ucp.valid ? T.shopUcpValid : acp.valid ? T.shopAcpValid : ucp.present || acp.present ? T.shopProtocolInvalid : T.shopProtocolNone);
+
+    var li = el('li', look);
+    li.appendChild(icon(look));
+    var main = el('div');
+    var t = el('div', 't', T.shopName); t.appendChild(el('span', 'st', state)); main.appendChild(t);
+    main.appendChild(el('div', 'd', words));
+    li.appendChild(main);
+    var side = el('div', 'side');
+    side.appendChild(el('span', 'pts', T.notScored));
+    var link = el('a', null, T.shopOpen + ' \\u2192');
+    link.href = CFG.tools.commerce + '/' + CFG.lang + '?url=' + encodeURIComponent(host(c.origin));
+    link.target = '_blank'; link.rel = 'noopener';
+    side.appendChild(link);
+    li.appendChild(side);
+    ul.appendChild(li);
+  }
+
   function showRead(r) {
     $('score').textContent = '';
     $('score').appendChild(document.createTextNode(String(r.points.total)));
@@ -647,6 +704,7 @@ ${BASE_CSS}
       ul.appendChild(li);
     });
     if (r.agents) showAgents(r.agents, chips, ul);
+    if (r.commerce && !r.commerce.error && r.commerce.shop) showCommerce(r.commerce, chips, ul);
     $('read').hidden = false;
   }
 
@@ -702,6 +760,7 @@ ${BASE_CSS}
         score: r.points.total, score_crawlers: r.points.crawlers, score_schema: r.points.schema,
         score_llms: r.points.llms, score_sitemap: r.points.sitemap,
         agents: r.agents ? (r.agents.valid ? 'valid' : r.agents.present ? 'invalid' : 'missing') : null,
+        commerce: r.commerce && !r.commerce.error && r.commerce.shop ? r.commerce.points.total : null,
       });
       showRead(r);
       $('cta').hidden = false; $('sharebar').hidden = false;
