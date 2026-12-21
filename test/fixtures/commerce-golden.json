@@ -1,0 +1,700 @@
+{
+  "_about": "Golden cases for the Agent Commerce Check: @geosuite/agent-commerce-check (src/check.js), the AI Readiness Check (TryGeoSuite/geo-toolkit, commerce.js) and GeoSuite's audit (backend/services/ingestion/agent_commerce.py). All three run every case; geo-toolkit and GeoSuite keep a byte-identical copy (test/fixtures/commerce-golden.json, backend/tests/fixtures/agent_commerce_golden.json). Change a rule on all sides together, with a new case.",
+  "issue_codes": [
+    "not_an_object",
+    "missing_ucp",
+    "invalid_version",
+    "missing_services",
+    "invalid_service",
+    "missing_service_endpoint",
+    "missing_payment_handlers",
+    "redirected",
+    "missing_protocol",
+    "missing_api_base_url",
+    "invalid_transports",
+    "missing_capabilities"
+  ],
+  "warning_codes": [
+    "cache_not_public",
+    "cache_max_age_low"
+  ],
+  "weights": {
+    "product": {
+      "name": 10,
+      "image": 10,
+      "price": 15,
+      "currency": 10
+    },
+    "extras": {
+      "availability": 7,
+      "identifier": 6,
+      "shipping": 6,
+      "returns": 6
+    },
+    "protocol": 30
+  },
+  "ucp_cases": [
+    {
+      "name": "a Shopify-like profile is valid",
+      "document": {
+        "ucp": {
+          "version": "2026-08-25",
+          "services": {
+            "dev.ucp.shopping": [
+              {
+                "version": "2026-08-25",
+                "transport": "mcp",
+                "endpoint": "https://shop.example/api/ucp/mcp"
+              },
+              {
+                "version": "2026-08-25",
+                "transport": "embedded"
+              }
+            ]
+          },
+          "payment_handlers": {}
+        }
+      },
+      "expect": {
+        "valid": true,
+        "issues": [],
+        "version": "2026-08-25",
+        "transports": [
+          "embedded",
+          "mcp"
+        ],
+        "mcp": "https://shop.example/api/ucp/mcp"
+      }
+    },
+    {
+      "name": "not an object",
+      "document": [
+        1,
+        2
+      ],
+      "expect": {
+        "valid": false,
+        "issues": [
+          "not_an_object"
+        ],
+        "version": null,
+        "transports": [],
+        "mcp": null
+      }
+    },
+    {
+      "name": "no ucp key",
+      "document": {
+        "version": "2026-08-25"
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_ucp"
+        ],
+        "version": null,
+        "transports": [],
+        "mcp": null
+      }
+    },
+    {
+      "name": "a semver version is not a UCP version",
+      "document": {
+        "ucp": {
+          "version": "1.0",
+          "services": {
+            "dev.ucp.shopping": [
+              {
+                "version": "2026-08-25",
+                "transport": "mcp",
+                "endpoint": "https://shop.example/api/ucp/mcp"
+              },
+              {
+                "version": "2026-08-25",
+                "transport": "embedded"
+              }
+            ]
+          },
+          "payment_handlers": {}
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "invalid_version"
+        ],
+        "version": null,
+        "transports": [
+          "embedded",
+          "mcp"
+        ],
+        "mcp": "https://shop.example/api/ucp/mcp"
+      }
+    },
+    {
+      "name": "no services",
+      "document": {
+        "ucp": {
+          "version": "2026-08-25",
+          "services": {},
+          "payment_handlers": {}
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_services"
+        ],
+        "version": "2026-08-25",
+        "transports": [],
+        "mcp": null
+      }
+    },
+    {
+      "name": "an unknown transport",
+      "document": {
+        "ucp": {
+          "version": "2026-08-25",
+          "services": {
+            "dev.ucp.shopping": [
+              {
+                "version": "2026-08-25",
+                "transport": "grpc",
+                "endpoint": "https://shop.example/x"
+              }
+            ]
+          },
+          "payment_handlers": {}
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "invalid_service"
+        ],
+        "version": "2026-08-25",
+        "transports": [],
+        "mcp": null
+      }
+    },
+    {
+      "name": "an mcp service needs an https endpoint",
+      "document": {
+        "ucp": {
+          "version": "2026-08-25",
+          "services": {
+            "dev.ucp.shopping": [
+              {
+                "version": "2026-08-25",
+                "transport": "mcp",
+                "endpoint": "http://shop.example/mcp"
+              }
+            ]
+          },
+          "payment_handlers": {}
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_service_endpoint"
+        ],
+        "version": "2026-08-25",
+        "transports": [],
+        "mcp": null
+      }
+    },
+    {
+      "name": "payment_handlers is required even when empty",
+      "document": {
+        "ucp": {
+          "version": "2026-08-25",
+          "services": {
+            "dev.ucp.shopping": [
+              {
+                "version": "2026-08-25",
+                "transport": "mcp",
+                "endpoint": "https://shop.example/api/ucp/mcp"
+              },
+              {
+                "version": "2026-08-25",
+                "transport": "embedded"
+              }
+            ]
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_payment_handlers"
+        ],
+        "version": "2026-08-25",
+        "transports": [
+          "embedded",
+          "mcp"
+        ],
+        "mcp": "https://shop.example/api/ucp/mcp"
+      }
+    }
+  ],
+  "cache_cases": [
+    {
+      "name": "public, one minute",
+      "cache_control": "public, max-age=60",
+      "expect": []
+    },
+    {
+      "name": "no public",
+      "cache_control": "max-age=3600",
+      "expect": [
+        "cache_not_public"
+      ]
+    },
+    {
+      "name": "too short",
+      "cache_control": "public, max-age=30",
+      "expect": [
+        "cache_max_age_low"
+      ]
+    },
+    {
+      "name": "no header",
+      "cache_control": "",
+      "expect": [
+        "cache_not_public",
+        "cache_max_age_low"
+      ]
+    },
+    {
+      "name": "no-cache wins over public",
+      "cache_control": "Public, No-Cache, Max-Age=120",
+      "expect": [
+        "cache_not_public"
+      ]
+    }
+  ],
+  "acp_cases": [
+    {
+      "name": "a complete discovery document is valid",
+      "document": {
+        "protocol": {
+          "name": "acp",
+          "version": "2026-04-17",
+          "supported_versions": [
+            "2026-04-17"
+          ]
+        },
+        "api_base_url": "https://shop.example/acp",
+        "transports": [
+          "rest"
+        ],
+        "capabilities": {
+          "services": [
+            "checkout",
+            "orders"
+          ]
+        }
+      },
+      "expect": {
+        "valid": true,
+        "issues": [],
+        "version": "2026-04-17",
+        "transports": [
+          "rest"
+        ],
+        "services": [
+          "checkout",
+          "orders"
+        ]
+      }
+    },
+    {
+      "name": "not an object",
+      "document": "acp",
+      "expect": {
+        "valid": false,
+        "issues": [
+          "not_an_object"
+        ],
+        "version": null,
+        "transports": [],
+        "services": []
+      }
+    },
+    {
+      "name": "another protocol name",
+      "document": {
+        "protocol": {
+          "name": "ucp",
+          "version": "1"
+        },
+        "api_base_url": "https://shop.example/acp",
+        "transports": [
+          "mcp"
+        ],
+        "capabilities": {
+          "services": [
+            "checkout"
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_protocol"
+        ],
+        "version": null,
+        "transports": [
+          "mcp"
+        ],
+        "services": [
+          "checkout"
+        ]
+      }
+    },
+    {
+      "name": "an http base url and an unknown transport",
+      "document": {
+        "protocol": {
+          "name": "acp",
+          "version": "2026-04-17"
+        },
+        "api_base_url": "http://shop.example/acp",
+        "transports": [
+          "rest",
+          "grpc"
+        ],
+        "capabilities": {
+          "services": [
+            "checkout"
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_api_base_url",
+          "invalid_transports"
+        ],
+        "version": "2026-04-17",
+        "transports": [],
+        "services": [
+          "checkout"
+        ]
+      }
+    },
+    {
+      "name": "no capabilities",
+      "document": {
+        "protocol": {
+          "name": "acp",
+          "version": "2026-04-17"
+        },
+        "api_base_url": "https://shop.example/acp",
+        "transports": [
+          "rest"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          "missing_capabilities"
+        ],
+        "version": "2026-04-17",
+        "transports": [
+          "rest"
+        ],
+        "services": []
+      }
+    }
+  ],
+  "product_cases": [
+    {
+      "name": "no structured data",
+      "html": "<html><body><h1>Scarpe</h1></body></html>",
+      "expect": {
+        "found": false,
+        "name": false,
+        "image": false,
+        "price": false,
+        "currency": false,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "a complete product",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": [\"https://shop.example/a.jpg\"], \"gtin13\": \"8001234567890\", \"brand\": {\"@type\": \"Brand\", \"name\": \"Acme\"}, \"offers\": {\"@type\": \"Offer\", \"price\": \"89.00\", \"priceCurrency\": \"EUR\", \"availability\": \"https://schema.org/InStock\", \"shippingDetails\": {\"@type\": \"OfferShippingDetails\"}, \"hasMerchantReturnPolicy\": {\"@type\": \"MerchantReturnPolicy\"}}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": true,
+        "identifier": true,
+        "brand": true,
+        "shipping": true,
+        "returns": true
+      }
+    },
+    {
+      "name": "a bare product next to the full one: the one with offers wins",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\"}</script><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": \"https://shop.example/a.jpg\", \"sku\": \"SC-1\", \"offers\": {\"@type\": \"Offer\", \"price\": 89, \"priceCurrency\": \"EUR\"}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": false,
+        "identifier": true,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "a ProductGroup read through its variant",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"ProductGroup\", \"name\": \"Scarpa\", \"image\": \"https://shop.example/a.jpg\", \"brand\": \"Acme\", \"hasVariant\": [{\"@type\": \"Product\", \"sku\": \"SC-1-40\", \"offers\": {\"@type\": \"Offer\", \"price\": \"89\", \"priceCurrency\": \"EUR\", \"availability\": \"InStock\"}}]}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": true,
+        "identifier": true,
+        "brand": true,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "an AggregateOffer with a lowPrice counts as a price",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": \"x.jpg\", \"offers\": {\"@type\": \"AggregateOffer\", \"lowPrice\": \"59\", \"highPrice\": \"89\", \"priceCurrency\": \"EUR\"}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "price and currency in a priceSpecification",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": \"x.jpg\", \"offers\": {\"@type\": \"Offer\", \"priceSpecification\": {\"@type\": \"UnitPriceSpecification\", \"price\": 89, \"priceCurrency\": \"EUR\"}}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "an offer without currency",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": \"x.jpg\", \"offers\": {\"@type\": \"Offer\", \"price\": \"89\"}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": false,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "a return policy on the shop's Organization, in a @graph",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"Organization\", \"name\": \"Acme\", \"hasMerchantReturnPolicy\": {\"@type\": \"MerchantReturnPolicy\", \"applicableCountry\": \"IT\"}}, {\"@type\": \"Product\", \"name\": \"Scarpa\", \"image\": \"x.jpg\", \"offers\": {\"@type\": \"Offer\", \"price\": \"89\", \"priceCurrency\": \"EUR\"}}]}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": true,
+        "price": true,
+        "currency": true,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": true
+      }
+    },
+    {
+      "name": "a block that is not JSON is skipped",
+      "html": "<script type=\"application/ld+json\">{\"@type\": \"Product\",}</script><html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \"Scarpa\", \"offers\": {\"@type\": \"Offer\", \"price\": \"89\", \"priceCurrency\": \"EUR\"}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": true,
+        "image": false,
+        "price": true,
+        "currency": true,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    },
+    {
+      "name": "empty strings are not values",
+      "html": "<html><head><script type=\"application/ld+json\">{\"@type\": \"Product\", \"name\": \" \", \"image\": \"\", \"offers\": {\"@type\": \"Offer\", \"price\": \"\", \"priceCurrency\": \"EUR\"}}</script></head><body></body></html>",
+      "expect": {
+        "found": true,
+        "name": false,
+        "image": false,
+        "price": false,
+        "currency": true,
+        "availability": false,
+        "identifier": false,
+        "brand": false,
+        "shipping": false,
+        "returns": false
+      }
+    }
+  ],
+  "score_cases": [
+    {
+      "name": "nothing",
+      "result": {
+        "product": {
+          "found": false,
+          "name": false,
+          "image": false,
+          "price": false,
+          "currency": false,
+          "availability": false,
+          "identifier": false,
+          "brand": false,
+          "shipping": false,
+          "returns": false
+        },
+        "ucp": {
+          "present": false,
+          "valid": false
+        },
+        "acp": {
+          "present": false,
+          "valid": false
+        }
+      },
+      "expect": {
+        "product": 0,
+        "extras": 0,
+        "protocol": 0,
+        "total": 0
+      }
+    },
+    {
+      "name": "a Shopify store with UCP and the four required fields",
+      "result": {
+        "product": {
+          "found": true,
+          "name": true,
+          "image": true,
+          "price": true,
+          "currency": true,
+          "availability": true,
+          "identifier": true,
+          "brand": false,
+          "shipping": false,
+          "returns": false
+        },
+        "ucp": {
+          "present": true,
+          "valid": true
+        },
+        "acp": {
+          "present": false,
+          "valid": false
+        }
+      },
+      "expect": {
+        "product": 45,
+        "extras": 13,
+        "protocol": 30,
+        "total": 88
+      }
+    },
+    {
+      "name": "a broken UCP profile is a third of the protocol part",
+      "result": {
+        "product": {
+          "found": true,
+          "name": true,
+          "image": true,
+          "price": true,
+          "currency": true,
+          "availability": false,
+          "identifier": false,
+          "brand": false,
+          "shipping": false,
+          "returns": false
+        },
+        "ucp": {
+          "present": true,
+          "valid": false
+        },
+        "acp": {
+          "present": false,
+          "valid": false
+        }
+      },
+      "expect": {
+        "product": 45,
+        "extras": 0,
+        "protocol": 10,
+        "total": 55
+      }
+    },
+    {
+      "name": "a valid ACP is the whole protocol part",
+      "result": {
+        "product": {
+          "found": true,
+          "name": true,
+          "image": true,
+          "price": true,
+          "currency": true,
+          "availability": true,
+          "identifier": true,
+          "brand": true,
+          "shipping": true,
+          "returns": true
+        },
+        "ucp": {
+          "present": false,
+          "valid": false
+        },
+        "acp": {
+          "present": true,
+          "valid": true
+        }
+      },
+      "expect": {
+        "product": 45,
+        "extras": 25,
+        "protocol": 30,
+        "total": 100
+      }
+    }
+  ]
+}

@@ -14,9 +14,9 @@
 //   GET /og.png  /favicon.png  /apple-touch-icon.png  /robots.txt  /llms.txt  /sitemap.xml
 //
 // The only dynamic bit is one live figure in the header: the combined download
-// count of the five hosted tools (all-time + last-month), as social proof. The
-// five are npm-only; npm's downloads API is keyless, exact, and — unlike PyPI's
-// pypistats — doesn't rate-limit, so we fetch it directly and keep a last-good
+// count of the six hosted tools (all-time + last-month), as social proof. The
+// six are npm-only; npm's downloads API is keyless, exact and (unlike PyPI's
+// pypistats) does not rate-limit, so we fetch it directly and keep a last-good
 // copy in the Cache API so a blip never blanks the number.
 
 import { renderPage } from './page.js';
@@ -46,6 +46,7 @@ const PKGS = [
   '@geosuite/schema-templates',
   '@geosuite/sitemap-builder',
   '@geosuite/poppy-json',
+  '@geosuite/agent-commerce-check',
 ];
 
 // A geo "location pin" mark in the GeoSuite accent — inline SVG, no binary.
@@ -70,7 +71,8 @@ const LLMS = `# GeoSuite Open
 - [Schema Templates](https://schema-templates.geosuite.workers.dev): copy-paste schema.org JSON-LD templates and validate structured data.
 - [Sitemap Builder](https://sitemap-builder.geosuite.workers.dev): crawl a site and build a sitemap.xml.
 - [Poppy Check](https://poppy-check.geosuite.workers.dev): check and generate the /.well-known/poppy.json of the Personal Agent Protocol.
-- [AI Readiness Check](${BASE}/check): all four checks against one site, with a single score and the fix for each gap, plus the Personal Agent Protocol file (/.well-known/poppy.json) outside the score.
+- [Agent Commerce Check](https://agent-commerce-check.geosuite.workers.dev): check whether AI shopping agents can buy from an online shop (product data, /.well-known/ucp, /.well-known/acp.json).
+- [AI Readiness Check](${BASE}/check): all four checks against one site, with a single score and the fix for each gap, plus the Personal Agent Protocol file (/.well-known/poppy.json) and, for an online shop, the agent commerce check, outside the score.
 
 ## About
 
