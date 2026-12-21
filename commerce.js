@@ -351,6 +351,17 @@ const isProductUrl = (url, origin) => {
 
 // One product page of the shop: from the sitemap (a product sitemap of an
 // index first), otherwise from a link on the home page.
+// The path with one trailing slash: /shop and /shop/ are the same page.
+function pathOf(url) {
+  return new URL(url).pathname.replace(/\/+$/, '') + '/';
+}
+
+// True when another URL of the list sits under this one's path.
+function isParentOf(url, urls) {
+  const path = pathOf(url);
+  return urls.some((other) => other !== url && pathOf(other).length > path.length && pathOf(other).startsWith(path));
+}
+
 export async function findProductUrl(origin, homeHtml, fetchImpl = fetch, options = {}) {
   const robots = await get(origin + '/robots.txt', fetchImpl, options);
   const declared = robots.status === 200 ? [...robots.body.matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]) : [];
@@ -364,8 +375,10 @@ export async function findProductUrl(origin, homeHtml, fetchImpl = fetch, option
       if (!child) continue;
       const childRes = await get(child, fetchImpl, options);
       locs = childRes.status === 200 ? locsOf(childRes.body) : [];
-      // A product sitemap lists products only: any page but the home is one.
-      const page = locs.find((loc) => sameSite(loc, origin) && new URL(loc).pathname.replace(/\/+$/, '') !== '' && !GIFT.test(loc));
+      // A product sitemap lists products, plus at times the shop's catalog
+      // page first (WooCommerce with Yoast puts /shop/ before /shop/<product>/):
+      // a page that is the parent of another one in the list is the catalog.
+      const page = locs.find((loc) => sameSite(loc, origin) && pathOf(loc) !== '/' && !GIFT.test(loc) && !isParentOf(loc, locs));
       if (page) return page;
       continue;
     }

@@ -99,3 +99,12 @@ test('a flat sitemap gives the first product-looking URL of the same site', asyn
   });
   assert.equal(await findProductUrl('https://shop.example', '', fetchImpl), 'https://shop.example/product/borsa');
 });
+
+test('a WooCommerce product sitemap that opens with the catalog page skips it', async () => {
+  const fetchImpl = routedFetch({
+    'https://shop.example/robots.txt': { body: 'Sitemap: https://shop.example/sitemap_index.xml' },
+    'https://shop.example/sitemap_index.xml': { body: '<sitemapindex><sitemap><loc>https://shop.example/page-sitemap.xml</loc></sitemap><sitemap><loc>https://shop.example/product-sitemap.xml</loc></sitemap></sitemapindex>' },
+    'https://shop.example/product-sitemap.xml': { body: '<urlset><url><loc>https://shop.example/shop/</loc></url><url><loc>https://shop.example/shop/buono-regalo/</loc></url><url><loc>https://shop.example/shop/anello-argento/</loc></url></urlset>' },
+  });
+  assert.equal(await findProductUrl('https://shop.example', '', fetchImpl), 'https://shop.example/shop/anello-argento/');
+});
